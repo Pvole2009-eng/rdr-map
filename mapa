@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapa del Oeste</title>
+<meta name="claude:search" content="Mapa de navegación con estilo de pergamino del Viejo Oeste. Buscas un destino, trazas la ruta en coche y recibes avisos de voz en inglés; tu posición se marca con un caballo. Parecido a una app de mapas temáticos de videojuegos.">
+<style>
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;-webkit-tap-highlight-color:transparent}
+.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}
+.leaflet-marker-icon,.leaflet-marker-shadow{display:block}
+.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}
+.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-tile{max-width:none!important;max-height:none!important;width:auto;padding:0}
+.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}
+.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}
+.leaflet-top.leaflet-right{top:calc(env(safe-area-inset-top,0px) + 96px)}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}
+.leaflet-right .leaflet-control{float:right}
+.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}
+.leaflet-zoom-anim .leaflet-tile,.leaflet-pan-anim .leaflet-tile{transition:none}
+.leaflet-grab{cursor:grab}.leaflet-dragging .leaflet-grab{cursor:move}
+.leaflet-interactive{cursor:pointer}
+.leaflet-touch-drag{touch-action:pinch-zoom}.leaflet-touch-drag.leaflet-touch-zoom{touch-action:none}
+.leaflet-bar{background:#e3d3ae;border:2px solid #3a2918;border-radius:3px}
+.leaflet-bar a{display:block;width:30px;height:30px;line-height:30px;text-align:center;text-decoration:none;color:#3a2918;font:bold 18px Georgia,serif}
+.leaflet-bar a+a{border-top:1px solid #3a2918}
+.leaflet-control-attribution{background:rgba(227,211,174,.8);padding:0 5px;font-size:11px}
+.leaflet-control-attribution a{color:#3a2918}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&display=swap">
+<style>
+:root{--perg:#e3d3ae;--perg2:#cdb98d;--tinta:#3a2918;--oxido:#8c2f1b;--salvia:#5d6b4b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Georgia,"Times New Roman",serif;color:var(--tinta);background:var(--perg2)}
+#map{position:absolute;inset:0;background:linear-gradient(rgba(58,41,24,.14) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(58,41,24,.14) 1px,transparent 1px) 0 0/48px 48px,var(--perg2)}
+.leaflet-tile-pane{filter:sepia(.9) saturate(.75) contrast(1.05) brightness(.97) hue-rotate(-8deg)}
+#map::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:500;box-shadow:inset 0 0 90px 20px rgba(58,41,24,.55)}
+.top{position:absolute;z-index:1000;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 10px;background:linear-gradient(var(--perg),var(--perg2));border-bottom:3px double var(--tinta)}
+h1{font:400 1.35rem Rye,Georgia,serif;color:var(--oxido);margin:0 0 6px;text-shadow:1px 1px 0 rgba(255,255,255,.35)}
+h2{font:400 1.15rem Rye,Georgia,serif;color:var(--oxido);margin:0 0 6px}
+form{display:flex;gap:6px}
+input[type=search]{flex:1;min-width:0;padding:9px;font:inherit;background:#f0e4c6;border:2px solid var(--tinta);border-radius:3px;color:var(--tinta)}
+button,.btn{font:inherit;padding:9px 11px;background:var(--tinta);color:var(--perg);border:0;border-radius:3px;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:var(--oxido)}
+button:focus-visible,input:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--salvia);outline-offset:2px}
+[hidden]{display:none!important}
+.sheet,.caja{background:var(--perg);border:2px solid var(--tinta);border-radius:3px;padding:10px;box-shadow:3px 3px 0 rgba(58,41,24,.5)}
+.sheet{position:absolute;z-index:1000;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:44vh;overflow:auto}
+#estado{margin:0 0 6px;line-height:1.35}
+.acciones{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+ol{margin:6px 0 0;padding-left:20px;line-height:1.4}
+ol li.hecho{opacity:.45;text-decoration:line-through}
+details{margin-top:8px;border-top:1px solid var(--tinta);padding-top:6px}
+summary{cursor:pointer}
+.voces{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin:8px 0}
+.voces code{font-size:.9rem}
+.nota{font-size:.88rem;line-height:1.35;margin:6px 0 0}
+#modal{position:fixed;inset:0;z-index:2000;background:rgba(58,41,24,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+.caja{max-width:420px;width:100%;max-height:90vh;overflow:auto}
+.caballo{filter:drop-shadow(0 0 1.5px #f0e4c6) drop-shadow(0 0 1.5px #f0e4c6)}
+.caballo.izq svg{transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(1.15)}}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Mapa"></div>
+
+<header class="top">
+  <h1>Mapa del Oeste</h1>
+  <form id="f">
+    <input id="q" type="search" placeholder="¿A dónde vamos, forastero?" aria-label="Destino" autocomplete="off">
+    <button type="submit">Buscar</button>
+    <button type="button" id="gps" class="alt" title="Centrar en mi caballo">Yo</button>
+  </form>
+</header>
+
+<section class="sheet">
+  <p id="estado">Permite tu ubicación y busca un destino para trazar la ruta.</p>
+  <div class="acciones">
+    <button id="perm" class="alt">Permitir ubicación</button>
+    <button id="ir" class="alt" hidden>Empezar</button>
+    <button id="parar" hidden>Parar</button>
+    <button id="mute">Voz: sí</button>
+  </div>
+  <ol id="pasos"></ol>
+  <details>
+    <summary>Mis grabaciones (en inglés)</summary>
+    <p class="nota">Pon tus audios en la carpeta <code>voces/</code> junto a este archivo, con estos nombres. Si falta alguno, suena una voz en inglés del navegador.</p>
+    <div class="voces" id="lista"></div>
+    <label class="btn">Probar archivos desde mi dispositivo
+      <input id="arch" type="file" accept="audio/*" multiple hidden>
+    </label>
+    <p class="nota">Solo vale para esta sesión; el archivo debe llamarse como en la lista (por ejemplo derecha.mp3).</p>
+  </details>
+</section>
+
+<div id="modal" hidden>
+  <div class="caja" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h2 id="mt">Activa tu ubicación</h2>
+    <p class="nota" id="mn">El navegador ya no puede preguntarte otra vez, así que hay que permitirla en los ajustes:</p>
+    <ol id="gpasos"></ol>
+    <div class="acciones">
+      <a id="ajustes" class="btn alt" hidden href="intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end">Abrir ajustes de ubicación</a>
+      <button id="reint">Ya la permití</button>
+      <button id="cerrar">Cerrar</button>
+    </div>
+    <p class="nota">Ninguna página web puede abrir los ajustes del sistema por sí sola; esta guía te lleva paso a paso.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ---- Ranuras de voz: cambia rutas o textos aquí ----
+const VOZ = {
+  inicio:'voces/inicio.mp3', derecha:'voces/derecha.mp3', izquierda:'voces/izquierda.mp3',
+  recto:'voces/recto.mp3', llegada:'voces/llegada.mp3', recalculando:'voces/recalculando.mp3'
+};
+// Texto en inglés: es lo que suena si falta tu grabación (y lo que debes grabar)
+const TEXTO = {
+  inicio:'Alright, let’s ride.', derecha:'Turn right up ahead.', izquierda:'Turn left up ahead.',
+  recto:'Keep going straight.', llegada:'We’ve made it. This is the place.', recalculando:'Finding another trail.'
+};
+const LISTA = {inicio:'Sal', derecha:'Gira a la derecha', izquierda:'Gira a la izquierda', recto:'Sigue recto', llegada:'Llegada'};
+const AVISO_M = 60;
+
+const locales = {};
+let vozOn = true;
+
+function hablar(t){
+  if(!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'en-US'; u.rate = .9; u.pitch = .8;
+  const v = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith('en'));
+  if(v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function decir(k){
+  if(!vozOn) return;
+  let listo = false;
+  const alt = () => { if(!listo){ listo = true; hablar(TEXTO[k]); } };
+  const a = new Audio(locales[k] || VOZ[k]);
+  a.onerror = alt;
+  a.play().catch(alt);
+}
+
+// ---- Mapa ----
+const $ = id => document.getElementById(id);
+const estado = t => $('estado').textContent = t;
+const map = L.map('map',{zoomControl:false}).setView([40.4168,-3.7038],13);
+L.control.zoom({position:'topright'}).addTo(map);
+const base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+let cargados = 0;
+base.on('tileload',() => cargados++);
+setTimeout(() => { if(!cargados) estado('El mapa no carga en esta vista. Ábrelo desde tu hosting en un navegador con internet.'); }, 5000);
+
+const CABALLO = '<svg viewBox="0 0 52 44" width="46" height="40"><g fill="#3a2918" stroke="#3a2918" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="24" cy="19" rx="14" ry="7"/><path d="M34 16 L41 5 L45 5 L50 11 L47 14 L44 11 L40 21 Z"/><path d="M41 5 L40 1 L43 4 Z"/><path d="M11 15 Q3 17 4 29 Q8 22 12 21 Z"/><path d="M14 24 L13 38 M19 25 L20 38 M30 25 L29 38 M35 24 L38 37" fill="none" stroke-width="3"/></g></svg>';
+const yo = L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="caballo">'+CABALLO+'</div>',iconSize:[46,40],iconAnchor:[23,38]}),opacity:0,keyboard:false}).addTo(map);
+let pos = null, destino = null, capa = null, pasos = [], sig = 0, watch = null;
+
+function ubicar(p){
+  const n = [p.coords.latitude, p.coords.longitude];
+  const h = p.coords.heading;
+  let izq = null;
+  if(h != null && !isNaN(h)) izq = h > 180;
+  else if(pos && Math.abs(n[1]-pos[1]) > 1e-5) izq = n[1] < pos[1];
+  if(izq !== null) yo.getElement().querySelector('.caballo').classList.toggle('izq', izq);
+  pos = n;
+  yo.setLatLng(pos).setOpacity(1);
+  return pos;
+}
+
+// ---- Permiso de ubicación y guía de ajustes ----
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const android = /Android/i.test(navigator.userAgent);
+const GUIAS = {
+  ios:['Abre Ajustes del iPhone o iPad.','Entra en Privacidad y seguridad, luego Localización, y activa Servicios de localización.','Baja hasta Safari (sitios web), o tu navegador, y elige Al usar la app.','Vuelve aquí y toca Ya la permití.'],
+  android:['Toca Abrir ajustes de ubicación y activa la ubicación del teléfono.','De vuelta en el navegador, toca el candado junto a la dirección, luego Permisos y Ubicación, y elige Permitir.','Toca Ya la permití.'],
+  pc:['Haz clic en el candado o icono de ajustes a la izquierda de la dirección.','Busca Ubicación y cámbiala a Permitir.','Toca Ya la permití (si hace falta, recarga la página).']
+};
+function guia(){
+  const g = GUIAS[ios ? 'ios' : android ? 'android' : 'pc'];
+  $('gpasos').innerHTML = '';
+  g.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('gpasos').appendChild(li); });
+  $('ajustes').hidden = !android;
+  $('modal').hidden = false;
+}
+function pedir(){
+  if(!navigator.geolocation) return estado('Tu navegador no ofrece ubicación.');
+  estado('Buscando tu caballo…');
+  navigator.geolocation.getCurrentPosition(p => {
+    $('modal').hidden = true; $('perm').hidden = true;
+    map.setView(ubicar(p),16); estado('Ubicación encontrada.');
+  }, err => {
+    if(err.code === 1){ estado('La ubicación está bloqueada.'); guia(); }
+    else estado('No pude obtener tu posición. Activa el GPS e inténtalo otra vez.');
+  }, {enableHighAccuracy:true, timeout:15000});
+}
+$('perm').onclick = pedir;
+$('gps').onclick = pedir;
+$('reint').onclick = pedir;
+$('cerrar').onclick = () => $('modal').hidden = true;
+if(navigator.permissions && navigator.permissions.query){
+  navigator.permissions.query({name:'geolocation'}).then(r => {
+    const act = () => { if(r.state === 'granted'){ $('perm').hidden = true; pedir(); } else $('perm').hidden = false; };
+    act(); r.onchange = act;
+  }).catch(() => {});
+}
+
+// ---- Destino y ruta ----
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if(!q) return;
+  estado('Buscando…');
+  try{
+    const r = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))).json();
+    if(!r.length) return estado('No encontré ese lugar. Prueba con calle y ciudad.');
+    destino = [+r[0].lat, +r[0].lon];
+    if(!pos){
+      const c = map.getCenter(); pos = [c.lat, c.lng];
+      estado('Sin ubicación: la ruta sale del centro del mapa. Toca Permitir ubicación.');
+    }
+    await trazar();
+  }catch{ estado('Sin conexión con el buscador. Inténtalo de nuevo.'); }
+};
+
+async function trazar(reintento){
+  const u = `https://router.project-osrm.org/route/v1/driving/${pos[1]},${pos[0]};${destino[1]},${destino[0]}?overview=full&geometries=geojson&steps=true`;
+  const r = await (await fetch(u)).json();
+  if(!r.routes || !r.routes.length) return estado('No hay ruta en coche hasta ese lugar.');
+  const ruta = r.routes[0];
+  if(capa) capa.remove();
+  capa = L.geoJSON(ruta.geometry,{style:{color:'#8c2f1b',weight:6,opacity:.9,dashArray:'1 9',lineCap:'round'}}).addTo(map);
+  map.fitBounds(capa.getBounds(),{padding:[60,60]});
+  pasos = ruta.legs[0].steps; sig = 0;
+  $('pasos').innerHTML = '';
+  pasos.forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = LISTA[clave(s)] + (s.name ? ' por ' + s.name : '') + ' (' + Math.round(s.distance) + ' m)';
+    $('pasos').appendChild(li);
+  });
+  $('ir').hidden = false;
+  estado(`Ruta lista: ${(ruta.distance/1000).toFixed(1)} km, unos ${Math.round(ruta.duration/60)} min.`);
+  if(reintento) decir('recalculando');
+}
+function clave(s){
+  const t = s.maneuver.type, m = s.maneuver.modifier || '';
+  if(t === 'arrive') return 'llegada';
+  if(t === 'depart') return 'inicio';
+  if(m.includes('right')) return 'derecha';
+  if(m.includes('left')) return 'izquierda';
+  return 'recto';
+}
+
+// ---- Navegación ----
+$('ir').onclick = () => {
+  if(!navigator.geolocation) return estado('Tu navegador no ofrece ubicación.');
+  decir('inicio'); sig = 1;
+  $('ir').hidden = true; $('parar').hidden = false;
+  watch = navigator.geolocation.watchPosition(p => {
+    const c = ubicar(p); map.panTo(c);
+    if(sig >= pasos.length) return;
+    const l = pasos[sig].maneuver.location;
+    if(map.distance(c,[l[1],l[0]]) < AVISO_M){
+      decir(clave(pasos[sig]));
+      $('pasos').children[sig].classList.add('hecho');
+      sig++;
+      if(sig >= pasos.length) parar('Llegaste a tu destino.');
+    }
+  }, err => { if(err.code === 1) guia(); else estado('Perdí la señal de ubicación.'); }, {enableHighAccuracy:true, maximumAge:2000});
+};
+function parar(msg){
+  if(watch !== null) navigator.geolocation.clearWatch(watch);
+  watch = null; $('parar').hidden = true; $('ir').hidden = !destino;
+  estado(msg || 'Navegación detenida.');
+}
+$('parar').onclick = () => parar();
+$('mute').onclick = () => { vozOn = !vozOn; $('mute').textContent = 'Voz: ' + (vozOn ? 'sí' : 'no'); };
+
+// ---- Panel de grabaciones ----
+Object.keys(VOZ).forEach(k => {
+  const c = document.createElement('code'); c.textContent = VOZ[k].split('/').pop() + ': ' + TEXTO[k];
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Oír'; b.onclick = () => decir(k);
+  $('lista').append(c, b);
+});
+$('arch').onchange = e => {
+  let n = 0;
+  [...e.target.files].forEach(f => {
+    const k = f.name.replace(/\.[^.]+$/,'').toLowerCase();
+    if(VOZ[k]){ locales[k] = URL.createObjectURL(f); n++; }
+  });
+  estado(n ? n + ' grabación(es) cargadas para esta sesión.' : 'Ningún nombre coincide con la lista.');
+};
+</script>
+</body>
+</html>
